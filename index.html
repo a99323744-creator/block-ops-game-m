@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BLOCK OPS – Voxel Warfare FPS</title>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <div id="game">
+      <!-- ================= HUD ================= -->
+      <div id="hud" class="hidden">
+        <div id="vignette"></div>
+        <div id="flashbang"></div>
+        <div id="scope"><div class="scope-h"></div><div class="scope-v"></div><div class="scope-ring"></div></div>
+        <div id="crosshair">
+          <i class="ch t"></i><i class="ch b"></i><i class="ch l"></i><i class="ch r"></i><i class="ch dot"></i>
+        </div>
+        <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+        <div id="dmg-ind"></div>
+
+        <div id="topbar">
+          <div class="tb-side left"><span id="tb-left-label">ALLIES</span><b id="tb-left">0</b></div>
+          <div class="tb-center"><div id="timer">10:00</div><div id="mode-label">TEAM DEATHMATCH</div></div>
+          <div class="tb-side right"><b id="tb-right">0</b><span id="tb-right-label">ENEMY</span></div>
+        </div>
+
+        <div id="objective"></div>
+        <div id="killfeed"></div>
+        <div id="notify"></div>
+        <div id="center-msg"></div>
+
+        <div id="minimap-wrap"><canvas id="minimap" width="170" height="170"></canvas><div class="mm-n">N</div></div>
+
+        <div id="hud-bl">
+          <div class="hp-row">
+            <div class="hp-icon">+</div>
+            <div class="hp-bar"><div id="hp-fill"></div><div id="hp-ghost"></div></div>
+            <div id="hp-num">100</div>
+          </div>
+          <div id="stance">STANDING</div>
+          <div id="kills-box"><span>KILLS</span><b id="kills-num">0</b><span class="sep">|</span><span>DEATHS</span><b id="deaths-num">0</b></div>
+        </div>
+
+        <div id="hud-br">
+          <div id="wname">M4-X ASSAULT RIFLE</div>
+          <div class="ammo-row"><b id="ammo-cur">30</b><span class="slash">/</span><span id="ammo-res">120</span></div>
+          <div class="gren-row"><span class="gicon"></span><b id="gren-num">3</b><span class="gkey">[G]</span></div>
+          <div id="wslots"></div>
+          <div id="reload-bar"><div id="reload-fill"></div><span>RELOADING</span></div>
+        </div>
+
+        <div id="scoreboard">
+          <h3>SCOREBOARD</h3>
+          <table><thead><tr><th>#</th><th>PLAYER</th><th>TEAM</th><th>KILLS</th><th>DEATHS</th><th>PING</th></tr></thead><tbody id="sb-body"></tbody></table>
+        </div>
+
+        <div id="deathscreen">
+          <div class="ds-title">YOU WERE ELIMINATED</div>
+          <div id="ds-by"></div>
+          <div id="ds-timer"></div>
+        </div>
+        <div id="fps"></div>
+      </div>
+
+      <!-- ================= SCREENS ================= -->
+      <div id="screens">
+        <section id="screen-loading" class="screen"><div class="loader"><div class="cubes"><i></i><i></i><i></i></div><p>DEPLOYING...</p></div></section>
+
+        <section id="screen-main" class="screen active">
+          <div class="menu-panel">
+            <div class="logo">BLOCK<span>OPS</span></div>
+            <div class="tagline">VOXEL WARFARE</div>
+            <nav class="menu-list">
+              <button class="mbtn" data-act="play"><i>▶</i>PLAY</button>
+              <button class="mbtn" data-act="loadout"><i>▣</i>LOADOUT</button>
+              <button class="mbtn" data-act="settings"><i>⚙</i>SETTINGS</button>
+              <button class="mbtn" data-act="controls"><i>⌨</i>CONTROLS</button>
+              <button class="mbtn" data-act="credits"><i>★</i>CREDITS</button>
+              <button class="mbtn mbtn-exit" data-act="exit"><i>⏻</i>EXIT GAME</button>
+            </nav>
+            <div class="menu-foot">Click PLAY to start &bull; Best with mouse &amp; keyboard</div>
+          </div>
+          <div class="menu-side">
+            <div class="stat-card"><span>MODES</span><b>3</b></div>
+            <div class="stat-card"><span>MAPS</span><b>2</b></div>
+            <div class="stat-card"><span>WEAPONS</span><b>20+</b></div>
+          </div>
+        </section>
+
+        <section id="screen-play" class="screen">
+          <div class="panel wide">
+            <h2>SELECT MISSION</h2>
+            <div class="row-label">GAME MODE</div>
+            <div class="cards" id="mode-cards">
+              <button class="card" data-mode="tdm"><div class="card-ico tdm"></div><b>TEAM DEATHMATCH</b><small>6v6 firefight. First team to 30 kills, or the highest score when time runs out, wins.</small></button>
+              <button class="card" data-mode="ffa"><div class="card-ico ffa"></div><b>FREE FOR ALL</b><small>Every soldier for themselves. First to 15 kills wins.</small></button>
+              <button class="card" data-mode="survival"><div class="card-ico surv"></div><b>SURVIVAL</b><small>Hold out against endless waves of increasingly deadly soldiers. One life.</small></button>
+            </div>
+            <div class="row-label">MAP</div>
+            <div class="cards" id="map-cards">
+              <button class="card" data-map="base"><div class="card-ico base"></div><b>ABANDONED MILITARY BASE</b><small>Barracks, hangars, watchtowers and a container yard.</small></button>
+              <button class="card" data-map="desert"><div class="card-ico desert"></div><b>BLOCKY DESERT TOWN</b><small>Narrow streets, rooftops and military checkpoints.</small></button>
+            </div>
+            <div class="row-label">DIFFICULTY</div>
+            <div class="seg" id="diff-seg">
+              <button data-diff="recruit">RECRUIT</button><button data-diff="regular">REGULAR</button><button data-diff="veteran">VETERAN</button><button data-diff="hard">HARD</button><button data-diff="expert">EXPERT</button>
+            </div>
+            <div class="actions">
+              <button class="btn ghost" data-act="back-main">BACK</button>
+              <button class="btn primary" data-act="start">DEPLOY ▶</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="screen-loadout" class="screen">
+          <div class="panel wide loadout-panel">
+            <h2>LOADOUT</h2>
+            <p class="loadout-sub">Choose the weapons you deploy with. Your choices are saved on this device.</p>
+            <div class="loadout-grid">
+              <div class="loadout-card">
+                <span class="row-label">PRIMARY WEAPON</span>
+                <select id="loadout-primary" class="setting-select loadout-native-select" aria-hidden="true" tabindex="-1"></select>
+                <div id="primary-weapon-cards" class="weapon-card-grid"></div>
+                <div id="primary-preview" class="weapon-preview">PRIMARY</div>
+                <div id="primary-stats" class="weapon-stats"></div>
+              </div>
+              <div class="loadout-card">
+                <span class="row-label">SECONDARY WEAPON</span>
+                <select id="loadout-secondary" class="setting-select loadout-native-select" aria-hidden="true" tabindex="-1"></select>
+                <div id="secondary-weapon-cards" class="weapon-card-grid"></div>
+                <div id="secondary-preview" class="weapon-preview">SIDEARM</div>
+                <div id="secondary-stats" class="weapon-stats"></div>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="btn ghost" data-act="loadout-reset">RESET</button>
+              <button class="btn ghost" data-act="loadout-back">BACK</button>
+              <button class="btn primary" data-act="loadout-save">SAVE LOADOUT</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="screen-settings" class="screen">
+          <div class="panel">
+            <h2>SETTINGS</h2>
+            <div class="setting"><label>Mouse Sensitivity <b id="v-sens">1.0</b></label><input type="range" id="set-sens" min="0.2" max="3" step="0.05" /></div>
+            <div class="setting"><label>Field of View <b id="v-fov">75</b></label><input type="range" id="set-fov" min="60" max="110" step="1" /></div>
+            <div class="setting"><label>Master Volume <b id="v-master">70</b></label><input type="range" id="set-master" min="0" max="1" step="0.01" /></div>
+            <div class="setting"><label>Music Volume <b id="v-music">35</b></label><input type="range" id="set-music" min="0" max="1" step="0.01" /></div>
+            <div class="setting"><label>Render Resolution</label>
+              <select id="set-resolution" class="setting-select">
+                <option value="auto">AUTOMATIC</option><option value="1280x720">1280 × 720</option>
+                <option value="1600x900">1600 × 900</option><option value="1920x1080">1920 × 1080</option>
+              </select>
+            </div>
+            <div class="setting"><label>Brightness <b id="v-brightness">100%</b></label><input type="range" id="set-brightness" min="50" max="150" step="1" /></div>
+            <div class="setting"><label>Interface Scale <b id="v-ui-scale">100%</b></label><input type="range" id="set-ui-scale" min="75" max="125" step="5" /></div>
+            <div class="setting"><label>Performance Mode <b>LOWER GPU LOAD</b></label><input type="checkbox" id="set-performance" class="setting-check" /></div>
+            <div class="setting"><label>Particle / Ambient Effects <b>ON/OFF</b></label><input type="checkbox" id="set-effects" class="setting-check" /></div>
+            <div class="setting"><label>Display</label><button id="set-fullscreen" class="btn ghost" type="button">TOGGLE FULLSCREEN</button></div>
+            <div class="setting"><label>Graphics Quality</label>
+              <div class="seg" id="quality-seg"><button data-q="low">LOW</button><button data-q="medium">MEDIUM</button><button data-q="high">HIGH</button></div>
+            </div>
+            <div class="setting"><label>Show FPS</label><div class="seg" id="fps-seg"><button data-fps="0">OFF</button><button data-fps="1">ON</button></div></div>
+            <div class="actions"><button class="btn primary" data-act="settings-back">BACK</button></div>
+          </div>
+        </section>
+
+        <section id="screen-controls" class="screen">
+          <div class="panel wide">
+            <h2>CONTROLS</h2>
+            <div class="ctrl-grid">
+              <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></div>
+              <div><kbd>Mouse</kbd><span>Look around</span></div>
+              <div><kbd>Space</kbd><span>Jump</span></div>
+              <div><kbd>Shift</kbd><span>Sprint</span></div>
+              <div><kbd>Ctrl</kbd> / <kbd>C</kbd><span>Crouch</span></div>
+              <div><kbd>LMB</kbd><span>Shoot</span></div>
+              <div><kbd>RMB</kbd><span>Aim down sights</span></div>
+              <div><kbd>R</kbd><span>Reload</span></div>
+              <div><kbd>1</kbd> / <kbd>2</kbd><span>Primary / secondary weapon</span></div>
+              <div><kbd>Wheel</kbd><span>Next / previous weapon</span></div>
+              <div><kbd>G</kbd><span>Throw grenade</span></div>
+              <div><kbd>Tab</kbd><span>Scoreboard (hold)</span></div>
+              <div><kbd>Esc</kbd> / <kbd>P</kbd><span>Pause</span></div>
+              <div><span class="hint">Walk over green ammo crates and white medkits to resupply.</span></div>
+            </div>
+            <div class="actions"><button class="btn primary" data-act="settings-back">BACK</button></div>
+          </div>
+        </section>
+
+        <section id="screen-credits" class="screen">
+          <div class="panel">
+            <h2>CREDITS</h2>
+            <p class="credit-p"><b>BLOCK OPS: VOXEL WARFARE</b><br />A voxel-style tactical shooter built with HTML5, CSS3, JavaScript and Three.js (WebGL).</p>
+            <p class="credit-p">All geometry, textures, music and sound effects are generated procedurally at runtime &mdash; no external assets.</p>
+            <p class="credit-p">Inspired by classic military shooters and blocky sandbox worlds.</p>
+            <div class="actions"><button class="btn primary" data-act="settings-back">BACK</button></div>
+          </div>
+        </section>
+
+        <section id="screen-pause" class="screen">
+          <div class="menu-panel center">
+            <div class="logo small">PAUSED</div>
+            <nav class="menu-list">
+              <button class="mbtn" data-act="resume"><i>▶</i>RESUME</button>
+              <button class="mbtn" data-act="restart"><i>↻</i>RESTART</button>
+              <button class="mbtn" data-act="pause-loadout"><i>▣</i>LOADOUT</button>
+              <button class="mbtn" data-act="settings"><i>⚙</i>SETTINGS</button>
+              <button class="mbtn" data-act="controls"><i>⌨</i>CONTROLS</button>
+              <button class="mbtn" data-act="quit"><i>✖</i>MAIN MENU</button>
+            </nav>
+            <div class="menu-foot" id="pause-note"></div>
+          </div>
+        </section>
+
+        <section id="screen-end" class="screen">
+          <div class="panel">
+            <h2 id="end-title">VICTORY</h2>
+            <div id="end-sub"></div>
+            <div class="end-stats" id="end-stats"></div>
+            <div class="actions">
+              <button class="btn ghost" data-act="quit">MAIN MENU</button>
+              <button class="btn primary" data-act="restart">PLAY AGAIN ▶</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
