@@ -343,3 +343,42 @@ kbd { background: #1d261e; border: 1px solid #4a5a4a; border-bottom-width: 3px; 
     color:#fff; font:700 12px var(--font); white-space:nowrap;
   }
 }
+
+/* Mobile settings and reliable touch/fullscreen layer */
+.mobile-settings-only { display: none; }
+.mobile-settings-note { margin: 4px 0 12px; color: var(--dim); font-size: 13px; letter-spacing: .4px; }
+.mobile-settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mobile-settings-actions .btn { flex: 1 1 180px; padding: 10px 12px; font-size: 13px; letter-spacing: 1px; }
+#mobile-controls { z-index: 35; }
+#mobile-controls, #mobile-controls * { -webkit-tap-highlight-color: transparent; }
+#mobile-controls button { touch-action: none; }
+.mobile-actions { width: 220px; height: 236px; right: 12px; bottom: 12px; }
+.mobile-actions [data-mobile="fire"] { right: 0; bottom: 0; }
+.mobile-actions [data-mobile="aim"] { right: 86px; bottom: 5px; }
+.mobile-actions [data-mobile="jump"] { right: 4px; bottom: 86px; }
+.mobile-actions [data-mobile="sprint"] { right: 92px; bottom: 92px; }
+.mobile-actions [data-mobile="reload"] { right: 92px; bottom: 45px; }
+.mobile-actions [data-mobile="crouch"] { right: 4px; bottom: 166px; }
+.mobile-actions [data-mobile="slide"] { right: 92px; bottom: 143px; }
+.mobile-actions [data-mobile="scoreboard"] { right: 4px; bottom: 184px; }
+.mobile-actions [data-mobile="pause"] { right: 92px; bottom: 184px; }
+.mobile-edit-bar { display: none; position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 5; align-items: center; gap: 10px; padding: 7px 9px 7px 13px; border: 1px solid rgba(255,176,32,.8); border-radius: 10px; background: rgba(5,10,8,.92); color: #fff; font: 800 11px var(--font); letter-spacing: 1px; white-space: nowrap; pointer-events: auto; }
+.mobile-edit-bar button { border: 0; border-radius: 7px; padding: 9px 13px; background: var(--accent); color: #111; font: 900 12px var(--font); }
+#mobile-controls.layout-edit { z-index: 90 !important; background: rgba(0,0,0,.24); pointer-events: auto; }
+#mobile-controls.layout-edit .mobile-look-zone { pointer-events: none; }
+#mobile-controls.layout-edit .mobile-stick-area,
+#mobile-controls.layout-edit .mobile-actions button { outline: 2px dashed rgba(255,176,32,.95); background-color: rgba(255,176,32,.24); pointer-events: auto; }
+#mobile-controls.layout-edit .mobile-edit-bar { display: flex; }
+#mobile-controls.layout-edit [data-layout-id] { touch-action: none; }
+#mobile-controls .mobile-stick-area { touch-action: none; }
+#game:fullscreen, #game:-webkit-full-screen { width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; }
+#game:fullscreen #mobile-controls, #game:-webkit-full-screen #mobile-controls { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 35; }
+@media (pointer: coarse), (max-width: 760px) {
+  .mobile-settings-only { display: block; }
+  .mobile-look-zone { left: 40%; top: 8%; right: 0; bottom: 18%; z-index: 0; }
+  .mobile-stick-area { z-index: 2; bottom: max(18px, env(safe-area-inset-bottom)); left: max(18px, env(safe-area-inset-left)); }
+  .mobile-actions { z-index: 3; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
+  #mobile-controls.layout-edit .mobile-edit-bar { z-index: 10; }
+  #mobile-controls.layout-edit .mobile-stick-area,
+  #mobile-controls.layout-edit .mobile-actions button { box-shadow: 0 0 0 2px rgba(255,176,32,.4), 0 5px 18px rgba(0,0,0,.5); }
+}
