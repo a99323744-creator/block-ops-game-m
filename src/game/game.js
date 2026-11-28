@@ -42,6 +42,9 @@ const G = {
 const keys = {};
 let mouseL = false, mouseR = false, mouseDX = 0, mouseDY = 0;
 let mobileCrouchOnly = false;
+let mobileSprintToggle = false;
+let mobileCrouchToggle = false;
+let mobileAimToggle = false;
 
 function initRenderer() {
   const Renderer = globalThis.__TEST_RENDERER__ || THREE.WebGLRenderer;
@@ -1937,7 +1940,7 @@ function createMobileControls() {
       <button type="button" data-mobile="aim" data-layout-id="aim">AIM</button>
       <button type="button" data-mobile="fire" data-layout-id="fire" class="mobile-fire">FIRE</button>
     </div>
-    <div class="mobile-edit-bar"><span>DRAG BUTTONS TO MOVE THEM</span><button type="button" data-mobile-edit-done>DONE</button></div>`;
+    <div class="mobile-edit-bar"><span>DRAG TO MOVE</span><label class="mobile-size-control">SIZE <input type="range" min="60" max="160" step="5" value="100" data-mobile-size><b data-mobile-size-value>100%</b></label><button type="button" data-mobile-edit-done>DONE</button></div>`;
   $('game').appendChild(root);
 
   const stickArea = root.querySelector('.mobile-stick-area');
@@ -1950,6 +1953,7 @@ function createMobileControls() {
   let moveX = 0, moveY = 0;
   let layoutEdit = false;
   let dragTarget = null;
+  let selectedControl = null;
   let dragPointer = null;
   let dragOffsetX = 0, dragOffsetY = 0;
   let dragStartX = 0, dragStartY = 0;
@@ -1959,10 +1963,18 @@ function createMobileControls() {
   const applySavedLayout = () => {
     root.querySelectorAll('[data-layout-id]').forEach((el) => {
       const pos = savedLayout[el.dataset.layoutId];
-      if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return;
-      el.style.left = `${clamp(pos.x, 0, 100)}%`;
-      el.style.top = `${clamp(pos.y, 0, 100)}%`;
-      el.style.right = 'auto'; el.style.bottom = 'auto';
+      if (!pos) return;
+      if (Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
+        el.style.left = `${clamp(pos.x, 0, 100)}%`;
+        el.style.top = `${clamp(pos.y, 0, 100)}%`;
+        el.style.right = 'auto'; el.style.bottom = 'auto';
+        // Action buttons use viewport coordinates so they can be placed anywhere,
+        // not only inside the old right-side button cluster.
+        if (el.dataset.layoutId !== 'stick') el.style.position = 'fixed';
+      }
+      if (Number.isFinite(pos.scale)) {
+        el.style.setProperty('--mobile-size', String(clamp(pos.scale, 60, 160) / 100));
+      }
     });
   };
   const saveLayout = () => {
@@ -2039,12 +2051,11 @@ function createMobileControls() {
   lookZone.addEventListener('lostpointercapture', endLook);
 
   const releaseAction = (action) => {
+    // RUN, CROUCH and AIM are tap-to-toggle controls. They stay active after
+    // the finger is lifted and turn off on the next tap.
     if (action === 'fire') mouseL = false;
-    else if (action === 'aim') mouseR = false;
     else if (action === 'jump') setKey('Space', false);
-    else if (action === 'sprint') setKey('ShiftLeft', false);
-    else if (action === 'crouch') { setKey('KeyC', false); mobileCrouchOnly = false; }
-    else if (action === 'slide') { setKey('KeyC', false); setKey('ShiftLeft', false); mobileCrouchOnly = false; }
+    else if (action === 'slide') { setKey('KeyC', false); setKey('ShiftLeft', false); mobileCrouchOnly = false; mobileCrouchToggle = false; }
     else if (action === 'scoreboard') $('scoreboard').classList.remove('on');
   };
 
@@ -2054,21 +2065,38 @@ function createMobileControls() {
       e.preventDefault(); e.stopPropagation();
       if (layoutEdit) return;
       if (G.state !== 'playing' && action !== 'pause') return;
-      button.classList.add('pressed');
+      if (!['sprint', 'crouch', 'aim'].includes(action)) button.classList.add('pressed');
       try { button.setPointerCapture(e.pointerId); } catch (_) {}
       if (action === 'fire') { mouseL = true; P.fireBuffer = 0.15; }
-      else if (action === 'aim') mouseR = true;
+      else if (action === 'aim') {
+        mobileAimToggle = !mobileAimToggle;
+        mouseR = mobileAimToggle;
+        button.classList.toggle('pressed', mobileAimToggle);
+      }
       else if (action === 'jump') setKey('Space', true);
-      else if (action === 'sprint') setKey('ShiftLeft', true);
-      else if (action === 'crouch') { mobileCrouchOnly = true; setKey('KeyC', true); }
-      else if (action === 'slide') { mobileCrouchOnly = false; setKey('KeyC', true); setKey('ShiftLeft', true); }
+      else if (action === 'sprint') {
+        mobileSprintToggle = !mobileSprintToggle;
+        setKey('ShiftLeft', mobileSprintToggle);
+        button.classList.toggle('pressed', mobileSprintToggle);
+      }
+      else if (action === 'crouch') {
+        mobileCrouchToggle = !mobileCrouchToggle;
+        mobileCrouchOnly = mobileCrouchToggle;
+        setKey('KeyC', mobileCrouchToggle);
+        button.classList.toggle('pressed', mobileCrouchToggle);
+      }
+      else if (action === 'slide') { mobileCrouchToggle = false; mobileCrouchOnly = false; setKey('KeyC', true); setKey('ShiftLeft', true); }
       else if (action === 'reload') startReload();
       else if (action === 'scoreboard') { updateScoreboard(); $('scoreboard').classList.add('on'); }
       else if (action === 'pause') { if (G.state === 'playing') pauseGame(); else if (G.state === 'paused') resumeGame(); }
     };
     const up = (e) => {
       e.preventDefault(); e.stopPropagation();
-      button.classList.remove('pressed');
+      if (!['sprint', 'crouch', 'aim'].includes(action)) button.classList.remove('pressed');
+      else {
+        const active = action === 'sprint' ? mobileSprintToggle : action === 'crouch' ? mobileCrouchToggle : mobileAimToggle;
+        button.classList.toggle('pressed', active);
+      }
       releaseAction(action);
     };
     button.addEventListener('pointerdown', down);
@@ -2087,6 +2115,27 @@ function createMobileControls() {
       notify('TOUCH LAYOUT SAVED', 'good');
     }
   };
+  const sizeSlider = root.querySelector('[data-mobile-size]');
+  const sizeValue = root.querySelector('[data-mobile-size-value]');
+  const selectForSizing = (el) => {
+    if (!el) return;
+    selectedControl = el;
+    const saved = savedLayout[el.dataset.layoutId] || {};
+    const value = Number(saved.scale) || 100;
+    sizeSlider.value = String(value);
+    sizeValue.textContent = `${value}%`;
+  };
+  sizeSlider.addEventListener('input', () => {
+    if (!layoutEdit || !selectedControl) return;
+    const value = Number(sizeSlider.value);
+    selectedControl.style.setProperty('--mobile-size', String(value / 100));
+    const id = selectedControl.dataset.layoutId;
+    savedLayout[id] = { ...(savedLayout[id] || {}), scale: value };
+    saveLayout();
+    sizeValue.textContent = `${value}%`;
+  });
+  sizeSlider.addEventListener('pointerdown', (e) => e.stopPropagation());
+  sizeSlider.addEventListener('click', (e) => e.stopPropagation());
   root.querySelector('[data-mobile-edit-done]').addEventListener('click', () => setEditMode(false));
   $('mobile-layout-edit')?.addEventListener('click', () => {
     setEditMode(true);
@@ -2095,7 +2144,7 @@ function createMobileControls() {
   $('mobile-layout-reset')?.addEventListener('click', () => {
     savedLayout = {};
     try { localStorage.removeItem('blockops-mobile-layout'); } catch (_) {}
-    root.querySelectorAll('[data-layout-id]').forEach((el) => { el.style.left = ''; el.style.top = ''; el.style.right = ''; el.style.bottom = ''; });
+    root.querySelectorAll('[data-layout-id]').forEach((el) => { el.style.left = ''; el.style.top = ''; el.style.right = ''; el.style.bottom = ''; el.style.position = ''; el.style.removeProperty('--mobile-size'); });
     setEditMode(false);
     notify('TOUCH LAYOUT RESET', 'good');
   });
@@ -2106,6 +2155,7 @@ function createMobileControls() {
     const target = e.target.closest('[data-layout-id]');
     if (!target) return;
     e.preventDefault(); e.stopPropagation();
+    selectForSizing(target);
     dragTarget = target; dragPointer = e.pointerId;
     const rect = target.getBoundingClientRect();
     dragOffsetX = e.clientX - rect.left; dragOffsetY = e.clientY - rect.top;
@@ -2115,20 +2165,25 @@ function createMobileControls() {
   root.addEventListener('pointermove', (e) => {
     if (!layoutEdit || !dragTarget || dragPointer !== e.pointerId) return;
     e.preventDefault();
-    const parentRect = (dragTarget.offsetParent || root).getBoundingClientRect();
+    const isStick = dragTarget.dataset.layoutId === 'stick';
+    const parentRect = isStick ? root.getBoundingClientRect() : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
     const maxX = Math.max(0, parentRect.width - dragTarget.offsetWidth);
     const maxY = Math.max(0, parentRect.height - dragTarget.offsetHeight);
     const x = clamp(e.clientX - parentRect.left - dragOffsetX, 0, maxX);
     const y = clamp(e.clientY - parentRect.top - dragOffsetY, 0, maxY);
+    if (!isStick) dragTarget.style.position = 'fixed';
     dragTarget.style.left = `${(x / Math.max(1, parentRect.width)) * 100}%`;
     dragTarget.style.top = `${(y / Math.max(1, parentRect.height)) * 100}%`;
     dragTarget.style.right = 'auto'; dragTarget.style.bottom = 'auto';
   }, true);
   const finishDrag = (e) => {
     if (!dragTarget || dragPointer !== e.pointerId) return;
-    const parentRect = (dragTarget.offsetParent || root).getBoundingClientRect();
+    const isStick = dragTarget.dataset.layoutId === 'stick';
+    const parentRect = isStick ? root.getBoundingClientRect() : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
     const elRect = dragTarget.getBoundingClientRect();
+    const previous = savedLayout[dragTarget.dataset.layoutId] || {};
     savedLayout[dragTarget.dataset.layoutId] = {
+      ...previous,
       x: (elRect.left - parentRect.left) / Math.max(1, parentRect.width) * 100,
       y: (elRect.top - parentRect.top) / Math.max(1, parentRect.height) * 100,
     };
@@ -2143,6 +2198,7 @@ function createMobileControls() {
       resetStick(); lookPointer = null;
       mouseL = mouseR = false;
       setKey('ShiftLeft', false); setKey('KeyC', false); mobileCrouchOnly = false; setKey('Space', false);
+      mobileSprintToggle = false; mobileCrouchToggle = false; mobileAimToggle = false; mouseR = false;
       $('scoreboard').classList.remove('on');
       root.querySelectorAll('[data-mobile]').forEach((b) => b.classList.remove('pressed'));
     }

@@ -362,7 +362,7 @@ kbd { background: #1d261e; border: 1px solid #4a5a4a; border-bottom-width: 3px; 
 .mobile-actions [data-mobile="slide"] { right: 92px; bottom: 143px; }
 .mobile-actions [data-mobile="scoreboard"] { right: 4px; bottom: 184px; }
 .mobile-actions [data-mobile="pause"] { right: 92px; bottom: 184px; }
-.mobile-edit-bar { display: none; position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 5; align-items: center; gap: 10px; padding: 7px 9px 7px 13px; border: 1px solid rgba(255,176,32,.8); border-radius: 10px; background: rgba(5,10,8,.92); color: #fff; font: 800 11px var(--font); letter-spacing: 1px; white-space: nowrap; pointer-events: auto; }
+.mobile-edit-bar { display: none; position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 5; align-items: center; gap: 7px; padding: 6px 7px 6px 9px; border: 1px solid rgba(255,176,32,.8); border-radius: 10px; background: rgba(5,10,8,.92); color: #fff; font: 800 11px var(--font); letter-spacing: 1px; white-space: nowrap; pointer-events: auto; }
 .mobile-edit-bar button { border: 0; border-radius: 7px; padding: 9px 13px; background: var(--accent); color: #111; font: 900 12px var(--font); }
 #mobile-controls.layout-edit { z-index: 90 !important; background: rgba(0,0,0,.24); pointer-events: auto; }
 #mobile-controls.layout-edit .mobile-look-zone { pointer-events: none; }
@@ -382,3 +382,17 @@ kbd { background: #1d261e; border: 1px solid #4a5a4a; border-bottom-width: 3px; 
   #mobile-controls.layout-edit .mobile-stick-area,
   #mobile-controls.layout-edit .mobile-actions button { box-shadow: 0 0 0 2px rgba(255,176,32,.4), 0 5px 18px rgba(0,0,0,.5); }
 }
+
+/* Mobile control editor v3: per-control scaling and full-screen placement */
+#mobile-controls [data-layout-id] { transform-origin: center center; }
+#mobile-controls .mobile-stick-area { scale: var(--mobile-size, 1); }
+#mobile-controls .mobile-actions button { scale: var(--mobile-size, 1); }
+#mobile-controls.layout-edit .mobile-actions button,
+#mobile-controls.layout-edit .mobile-stick-area { cursor: grab; }
+#mobile-controls.layout-edit .mobile-size-control {
+  display:flex; align-items:center; gap:6px; color:#fff; font:800 10px var(--font); letter-spacing:.6px;
+}
+#mobile-controls .mobile-size-control input { width:100px; accent-color:var(--accent); }
+#mobile-controls .mobile-size-control b { min-width:34px; font-size:10px; }
+#mobile-controls.layout-edit .mobile-actions button { z-index: 20; }
+#mobile-controls.layout-edit .mobile-stick-area { z-index: 20; }
