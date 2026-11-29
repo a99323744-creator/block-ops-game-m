@@ -25,7 +25,7 @@ const CALLSIGNS = ['Ghost', 'Viper', 'Reaper', 'Falcon', 'Cobra', 'Hunter', 'Rav
 
 let started = false;
 const settings = Object.assign(
-  { sens: 1, fov: 75, master: 0.7, music: 0.35, quality: 'medium', fps: 0, diff: 'regular', mode: 'tdm', map: 'base', resolution: 'auto', performance: false, brightness: 100, uiScale: 100, effects: true },
+  { sens: 1, fov: 75, master: 0.7, music: 0.35, quality: 'medium', fps: 0, diff: 'regular', mode: 'tdm', map: 'base', resolution: 'auto', performance: false, brightness: 100, uiScale: 100, effects: true, fireAimHold: false },
   (() => { try { return JSON.parse(localStorage.getItem('blockops-settings') || '{}'); } catch (e) { return {}; } })()
 );
 function saveSettings() { try { localStorage.setItem('blockops-settings', JSON.stringify(settings)); } catch (e) { /* ignore */ } }
@@ -45,6 +45,30 @@ let mobileCrouchOnly = false;
 let mobileSprintToggle = false;
 let mobileCrouchToggle = false;
 let mobileAimToggle = false;
+
+// Synchronize mobile toggle state and its visual indicators after game-state changes.
+function resetMobileToggleStates(options = {}) {
+  const resetAim = options.aim !== false;
+  const resetSprint = options.sprint !== false;
+  const resetCrouch = options.crouch !== false;
+  if (resetAim) { mobileAimToggle = false; mouseR = false; }
+  if (resetSprint) { mobileSprintToggle = false; keys.ShiftLeft = false; keys.ShiftRight = false; }
+  if (resetCrouch) {
+    mobileCrouchToggle = false;
+    mobileCrouchOnly = false;
+    keys.KeyC = false;
+    keys.ControlLeft = false;
+    keys.ControlRight = false;
+  }
+  document.querySelectorAll('#mobile-controls [data-mobile]').forEach((button) => {
+    const action = button.dataset.mobile;
+    if ((action === 'aim' && resetAim) || (action === 'sprint' && resetSprint) || (action === 'crouch' && resetCrouch)) {
+      button.classList.remove('pressed');
+      button.setAttribute('aria-pressed', 'false');
+    }
+  });
+}
+
 
 function initRenderer() {
   const Renderer = globalThis.__TEST_RENDERER__ || THREE.WebGLRenderer;
@@ -400,6 +424,7 @@ function handleMultiplayerEvent(type, d) {
       P.yaw = d.yaw || 0; P.pitch = 0; P.hp = d.health || 100; P.alive = true; P.respawnT = 0; P.deadT = 0;
       P.vel.set(0,0,0); P.spawnProt = (d.protectedMs || 0) / 1000;
       P.slide = false; P.crouch = false; P.crouchT = 0; P.reloading = false; P.aim = 0;
+      resetMobileToggleStates();
       P.activeIndices = activeWeaponIndices(); P.cur = 0; P.pendingWeapon = -1;
       $('vignette').style.opacity = '0';
       $('deathscreen').classList.remove('on'); hideScreens(); $('hud').classList.remove('hidden');
@@ -430,7 +455,9 @@ function handleMultiplayerEvent(type, d) {
     onlineScore = d.scores || onlineScore; G.score = { blue: onlineScore.blue || 0, red: onlineScore.red || 0 };
   } else if (type === 'game:kill') {
     if (d.victimId === mp.selfId) {
-      P.alive = false; P.deaths++; P.respawnT = Math.max(0, Number(d.respawnMs ?? 3000) / 1000); P.vel.set(0,0,0); mouseL = mouseR = false;
+      P.alive = false; P.deaths++; P.respawnT = Math.max(0, Number(d.respawnMs ?? 3000) / 1000); P.vel.set(0,0,0); mouseL = false;
+      resetMobileToggleStates();
+      P.slide = false; P.crouch = false; P.crouchT = 0;
       $('ds-by').textContent = d.killerName ? `ELIMINATED BY ${d.killerName}` : 'YOU WERE ELIMINATED';
       $('deathscreen').classList.add('on');
     } else if (d.killerId === mp.selfId) { P.kills++; P.score += 100; hitMarker('kill'); }
@@ -486,6 +513,7 @@ function spawnPlayer() {
   P.yaw = Math.atan2(sp[0], sp[1]); // face map centre
   P.pitch = 0; P.hp = P.maxHp; P.alive = true; P.slide = false; P.slideCooldown = 0; P.crouchInputPrev = false; P.crouch = false; P.crouchT = 0; P.height = 1.8;
   P.spawnProt = 3; P.lastHit = -99; P.deadT = 0; P.recAccum = 0;
+  resetMobileToggleStates();
   resetPlayerLoadout();
   $('deathscreen').classList.remove('on');
   audio.play('draw');
@@ -851,7 +879,9 @@ function damagePlayer(dmg, attacker, src, wname) {
 
 function playerDie(attacker, wname) {
   P.alive = false; P.deaths++; P.deadT = 0; P.respawnT = 3.5;
-  mouseL = mouseR = false;
+  mouseL = false;
+  resetMobileToggleStates();
+  P.slide = false; P.crouch = false; P.crouchT = 0;
   P.reloading = false; P.aim = 0;
   audio.play('death');
   addKillFeed(attacker && attacker !== P ? attacker : null, P, wname, false);
@@ -1154,6 +1184,7 @@ function updatePlayer(dt) {
   if (P.slide && (keys.Space || !P.onGround || P.slideT <= 0)) {
     P.slide = false;
     P.slideCooldown = 1.0;
+    resetMobileToggleStates({ aim: false, sprint: false, crouch: true });
   }
   if (!P.slide && crouchPressed && canSprint && !mobileCrouchOnly && inputMoving && P.onGround && !P.reloading && P.throwT < 0 && P.slideCooldown <= 0 && P.speed2d > 5.2) {
     P.slide = true; P.slideT = 1.65;
@@ -1188,7 +1219,11 @@ function updatePlayer(dt) {
     P.vel.z = lerp(P.vel.z, P.slideDir.z * slideSpeed, Math.min(1, dt * 9));
     const friction = Math.exp(-0.72 * dt);
     P.vel.x *= friction; P.vel.z *= friction;
-    if (P.slideT <= 0 || Math.hypot(P.vel.x, P.vel.z) < 2.2) { P.slide = false; P.slideCooldown = Math.max(P.slideCooldown, 1.0); }
+    if (P.slideT <= 0 || Math.hypot(P.vel.x, P.vel.z) < 2.2) {
+      P.slide = false;
+      P.slideCooldown = Math.max(P.slideCooldown, 1.0);
+      resetMobileToggleStates({ aim: false, sprint: false, crouch: true });
+    }
   }
   if (fwdK < 0 && !P.crouch) speed *= 0.85;
   const tvx = wx * speed, tvz = wz * speed;
@@ -1655,6 +1690,7 @@ function syncSettingsUI() {
   $('set-ui-scale').value = settings.uiScale ?? 100; $('v-ui-scale').textContent = `${settings.uiScale ?? 100}%`;
   $('set-performance').checked = !!settings.performance;
   $('set-effects').checked = settings.effects !== false;
+  $('set-fire-aim-hold').checked = !!settings.fireAimHold;
   document.querySelectorAll('#quality-seg button').forEach((b) => b.classList.toggle('sel', b.dataset.q === settings.quality));
   document.querySelectorAll('#fps-seg button').forEach((b) => b.classList.toggle('sel', Number(b.dataset.fps) === Number(settings.fps)));
   document.querySelectorAll('#mode-cards .card').forEach((b) => b.classList.toggle('sel', b.dataset.mode === settings.mode));
@@ -1900,6 +1936,7 @@ function bindUI() {
   $('set-resolution').addEventListener('change', () => { settings.resolution = $('set-resolution').value; saveSettings(); resize(); });
   $('set-performance').addEventListener('change', () => { settings.performance = $('set-performance').checked; saveSettings(); applyQuality(); });
   $('set-effects').addEventListener('change', () => { settings.effects = $('set-effects').checked; saveSettings(); applyQuality(); });
+  $('set-fire-aim-hold').addEventListener('change', () => { settings.fireAimHold = $('set-fire-aim-hold').checked; saveSettings(); });
   $('set-fullscreen').addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', () => {
     resize();
@@ -2017,6 +2054,7 @@ function createMobileControls() {
     updateStick(e);
   });
   stickArea.addEventListener('pointermove', updateStick);
+  window.addEventListener('pointermove', updateStick, { passive: false });
   const endMove = (e) => {
     if (movePointer === e.pointerId) resetStick();
     activePointers.delete(e.pointerId);
@@ -2024,6 +2062,8 @@ function createMobileControls() {
   stickArea.addEventListener('pointerup', endMove);
   stickArea.addEventListener('pointercancel', endMove);
   stickArea.addEventListener('lostpointercapture', endMove);
+  window.addEventListener('pointerup', endMove);
+  window.addEventListener('pointercancel', endMove);
 
   lookZone.addEventListener('pointerdown', (e) => {
     if (layoutEdit || G.state !== 'playing' || lookPointer !== null) return;
@@ -2032,7 +2072,7 @@ function createMobileControls() {
     try { lookZone.setPointerCapture(e.pointerId); } catch (_) {}
     activePointers.set(e.pointerId, { type: 'look', x: e.clientX, y: e.clientY });
   });
-  lookZone.addEventListener('pointermove', (e) => {
+  const updateLook = (e) => {
     if (layoutEdit || lookPointer !== e.pointerId || G.state !== 'playing' || !P.alive) return;
     const p = activePointers.get(e.pointerId);
     if (!p) return;
@@ -2041,7 +2081,9 @@ function createMobileControls() {
     const k = 0.0042 * settings.sens * (camera.fov / settings.fov);
     P.yaw -= dx * k;
     P.pitch = clamp(P.pitch - dy * k, -1.5, 1.5);
-  });
+  };
+  lookZone.addEventListener('pointermove', updateLook);
+  window.addEventListener('pointermove', updateLook, { passive: false });
   const endLook = (e) => {
     if (lookPointer === e.pointerId) lookPointer = null;
     activePointers.delete(e.pointerId);
@@ -2049,11 +2091,19 @@ function createMobileControls() {
   lookZone.addEventListener('pointerup', endLook);
   lookZone.addEventListener('pointercancel', endLook);
   lookZone.addEventListener('lostpointercapture', endLook);
+  window.addEventListener('pointerup', endLook);
+  window.addEventListener('pointercancel', endLook);
 
   const releaseAction = (action) => {
     // RUN, CROUCH and AIM are tap-to-toggle controls. They stay active after
     // the finger is lifted and turn off on the next tap.
-    if (action === 'fire') mouseL = false;
+    if (action === 'fire') {
+      mouseL = false;
+      if (settings.fireAimHold) {
+        mouseR = mobileAimToggle;
+        if (!mobileAimToggle) root.querySelector('[data-mobile=\"aim\"]')?.classList.remove('pressed');
+      }
+    }
     else if (action === 'jump') setKey('Space', false);
     else if (action === 'slide') { setKey('KeyC', false); setKey('ShiftLeft', false); mobileCrouchOnly = false; mobileCrouchToggle = false; }
     else if (action === 'scoreboard') $('scoreboard').classList.remove('on');
@@ -2067,25 +2117,34 @@ function createMobileControls() {
       if (G.state !== 'playing' && action !== 'pause') return;
       if (!['sprint', 'crouch', 'aim'].includes(action)) button.classList.add('pressed');
       try { button.setPointerCapture(e.pointerId); } catch (_) {}
-      if (action === 'fire') { mouseL = true; P.fireBuffer = 0.15; }
+      if (action === 'fire') {
+        mouseL = true; P.fireBuffer = 0.15;
+        if (settings.fireAimHold) { mouseR = true; button.classList.add('fire-aim-active'); }
+      }
       else if (action === 'aim') {
         mobileAimToggle = !mobileAimToggle;
         mouseR = mobileAimToggle;
         button.classList.toggle('pressed', mobileAimToggle);
+        button.setAttribute('aria-pressed', String(mobileAimToggle));
       }
       else if (action === 'jump') setKey('Space', true);
       else if (action === 'sprint') {
         mobileSprintToggle = !mobileSprintToggle;
         setKey('ShiftLeft', mobileSprintToggle);
         button.classList.toggle('pressed', mobileSprintToggle);
+        button.setAttribute('aria-pressed', String(mobileSprintToggle));
       }
       else if (action === 'crouch') {
         mobileCrouchToggle = !mobileCrouchToggle;
         mobileCrouchOnly = mobileCrouchToggle;
         setKey('KeyC', mobileCrouchToggle);
         button.classList.toggle('pressed', mobileCrouchToggle);
+        button.setAttribute('aria-pressed', String(mobileCrouchToggle));
       }
-      else if (action === 'slide') { mobileCrouchToggle = false; mobileCrouchOnly = false; setKey('KeyC', true); setKey('ShiftLeft', true); }
+      else if (action === 'slide') {
+        resetMobileToggleStates({ aim: false, sprint: false, crouch: true });
+        setKey('KeyC', true); setKey('ShiftLeft', true);
+      }
       else if (action === 'reload') startReload();
       else if (action === 'scoreboard') { updateScoreboard(); $('scoreboard').classList.add('on'); }
       else if (action === 'pause') { if (G.state === 'playing') pauseGame(); else if (G.state === 'paused') resumeGame(); }
@@ -2093,6 +2152,7 @@ function createMobileControls() {
     const up = (e) => {
       e.preventDefault(); e.stopPropagation();
       if (!['sprint', 'crouch', 'aim'].includes(action)) button.classList.remove('pressed');
+      if (action === 'fire') button.classList.remove('fire-aim-active');
       else {
         const active = action === 'sprint' ? mobileSprintToggle : action === 'crouch' ? mobileCrouchToggle : mobileAimToggle;
         button.classList.toggle('pressed', active);

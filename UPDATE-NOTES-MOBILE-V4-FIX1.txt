@@ -1,0 +1,10 @@
+BLOCK OPS - MOBILE V4 TOUCH FIX
+
+Changes:
+- Improved touch pointer tracking for the movement joystick and camera-look zone by adding window-level pointer move/release fallbacks. This helps browsers that lose pointer capture during fullscreen transitions.
+- Kept the mobile control layer fixed above the WebGL canvas while fullscreen is active, with explicit touch-action and pointer-event rules.
+- Added a mobile Settings option: Aim While Firing. When enabled, holding FIRE temporarily enables aim; releasing FIRE disables this temporary aim. The setting is saved locally.
+
+Validation:
+- JavaScript syntax check and ZIP integrity check are performed before delivery.
+- Real-device testing is still required because fullscreen/touch behavior differs between Android and iOS browsers.

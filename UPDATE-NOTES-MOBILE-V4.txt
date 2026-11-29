@@ -1,0 +1,12 @@
+BLOCK OPS MOBILE V4 - INPUT STATE FIXES
+
+Changes:
+- Mobile AIM, RUN, and CROUCH toggle states now reset on local death and respawn.
+- Online death and respawn events also reset those toggles.
+- The visual pressed state of each toggle is cleared together with its input state.
+- The CROUCH toggle is cleared when a slide starts/ends so it cannot remain visually stuck.
+- Added aria-pressed state updates for the three toggle buttons.
+
+Validation:
+- src/game/game.js passed `node --check`.
+- Full Vite build has not yet been run in this environment.

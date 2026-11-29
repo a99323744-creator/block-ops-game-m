@@ -396,3 +396,37 @@ kbd { background: #1d261e; border: 1px solid #4a5a4a; border-bottom-width: 3px; 
 #mobile-controls .mobile-size-control b { min-width:34px; font-size:10px; }
 #mobile-controls.layout-edit .mobile-actions button { z-index: 20; }
 #mobile-controls.layout-edit .mobile-stick-area { z-index: 20; }
+
+
+/* Fullscreen touch reliability: keep the touch layer above the WebGL canvas. */
+@media (pointer: coarse), (max-width: 760px) {
+  #game:fullscreen #mobile-controls,
+  #game:-webkit-full-screen #mobile-controls {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    z-index: 2147483000 !important;
+    pointer-events: none;
+    touch-action: none !important;
+  }
+  #game:fullscreen #mobile-controls .mobile-look-zone,
+  #game:-webkit-full-screen #mobile-controls .mobile-look-zone,
+  #game:fullscreen #mobile-controls .mobile-stick-area,
+  #game:-webkit-full-screen #mobile-controls .mobile-stick-area,
+  #game:fullscreen #mobile-controls .mobile-actions button,
+  #game:-webkit-full-screen #mobile-controls .mobile-actions button {
+    pointer-events: auto !important;
+    touch-action: none !important;
+  }
+}
+#mobile-controls, #mobile-controls * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#mobile-controls .mobile-actions [data-mobile="fire"].fire-aim-active {
+  outline: 3px solid rgba(255, 210, 120, .95);
+  box-shadow: 0 0 0 5px rgba(255, 176, 32, .22), 0 3px 14px rgba(0,0,0,.4);
+}
